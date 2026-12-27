@@ -59,11 +59,12 @@ def lecken(i):
     py=(10,9,10)[i]; f.r('g',17,py+2,18,py+4); f.r('g',16,py+4,17,py+5); f.r('w',18,py,20,py+2,False)
     if i: f.px('p',(18,8+k),(19,8+k)) if i==1 else f.px('p',(18,9+k))
     return f
-def schlafen(i):
+# links=True: Z seitenverkehrt, damit es nach dem Spiegeln der Katze richtig herum steht
+def schlafen(i,links=False):
     f=F(); t=11+(i%2); f.r('g',5,t,19,17,True); f.r('g',6,t,18,17,True)
     for x in(8,11): f.px('d',(x,t),(x,t+1),(x,t+2))
     kopf(f,14,12,'zu'); f.r('g',4,16,12,17); f.px('d',(4,16),(4,17))
-    zx,zy=((23,6),(24,2))[i]; f.frei('z',*[(zx+a,zy) for a in range(4)],(zx+2,zy+1),(zx+1,zy+2),*[(zx+a,zy+3) for a in range(4)]); return f
+    zx,zy=((23,6),(24,2))[i]; f.frei('z',*[(zx+a,zy) for a in range(4)],(zx+(1 if links else 2),zy+1),(zx+(2 if links else 1),zy+2),*[(zx+a,zy+3) for a in range(4)]); return f
 def strecken(i):
     f=F(); f.r('g',5,8+i,11,13,True); f.r('g',9,11,17,15,True); f.r('g',5,13,6,16); f.r('d',8,13,9,16); f.r('w',5,17,6,17); f.r('w',8,17,9,17)
     f.r('g',16,16,21,16); f.r('w',21,17,22,17); f.r('g',16,17,20,17); f.px('g',(4,8),(3,7),(3,6),(3,5),(4,7),(4,6),(4,5)); f.px('d',(8,8+i),(8,9+i))
@@ -120,14 +121,14 @@ def ksitzen(i,zu=False):
     f=F(); f.r('g',9,11,14,17,True); f.px('g',(8,17),(7,17),(6,17 if i else 16)); f.px('d',(9,13),(10,13)); f.r('w',13,12,14,14); f.r('w',13,17,15,17); kkopf(f,11,6,zu); return f
 def kputzen(i):
     f=ksitzen(0,True); f.px('g',(16,13),(16,14)); f.r('w',17,11-i,18,12-i); return f
-def kschlafen(i):
+def kschlafen(i,links=False):
     f=F(); f.r('g',7,13+i,16,17,True); f.px('d',(9,13+i),(9,14+i),(11,13+i),(11,14+i)); kkopf(f,12,13,True); f.r('g',6,17,11,17)
-    zx,zy=((21,7),(22,3))[i]; f.frei('z',*[(zx+a,zy) for a in range(4)],(zx+2,zy+1),(zx+1,zy+2),*[(zx+a,zy+3) for a in range(4)]); return f
+    zx,zy=((21,7),(22,3))[i]; f.frei('z',*[(zx+a,zy) for a in range(4)],(zx+(1 if links else 2),zy+1),(zx+(2 if links else 1),zy+2),*[(zx+a,zy+3) for a in range(4)]); return f
 def ktatzen(i):
     f=ksitzen(1); y=(10,15)[i]; f.px('g',(15,13),(16,13),(17,(11,14)[i]),(17,13)); f.r('w',17,y,19,y+1); return f
 def kaetzchen():
     s=[ksitzen(0),ksitzen(1),ksitzen(0,True)]
-    fr=[klaufen(i) for i in range(4)]+s+[kputzen(0),kputzen(1),kputzen(0)]+[kschlafen(0),kschlafen(1),s[2],s[0]]+[s[0]]*10+[ktatzen(0),ktatzen(1)]
+    fr=[klaufen(i) for i in range(4)]+s+[kputzen(0),kputzen(1),kputzen(0)]+[kschlafen(0),kschlafen(1),s[2],s[0]]+[s[0]]*10+[ktatzen(0),ktatzen(1)]+[kschlafen(0,True),kschlafen(1,True)]
     return [f.bild() for f in fr]
 def wolle():
     f=F()
@@ -137,7 +138,7 @@ def wolle():
     f.px('R',(3,2),(4,3),(5,4),(6,5),(7,6),(2,4),(3,5),(4,6),(5,7),(6,2),(7,3)); f.px('h',(5,2),(3,3),(6,4),(4,5)); im=f.bild().crop((0,0,11,11)); return im
 def alle_bilder():
     fr=[laufen(i) for i in range(4)]+[sitzen(i) for i in range(3)]+[lecken(i) for i in range(3)]+[schlafen(i) for i in range(2)]+[strecken(i) for i in range(2)]
-    fr+=[steh(hoch,18,8,False),steh(hoch2,18,9,False),steh(hoch,18,5,True),steh(hoch2,19,6,True),steh(hoch,17,6,True,0,1),steh(hoch2,16,5,True,0,1)]+[streichen(i) for i in range(4)]+[tatzen(0),tatzen(1)]
+    fr+=[steh(hoch,18,8,False),steh(hoch2,18,9,False),steh(hoch,18,5,True),steh(hoch2,19,6,True),steh(hoch,17,6,True,0,1),steh(hoch2,16,5,True,0,1)]+[streichen(i) for i in range(4)]+[tatzen(0),tatzen(1)]+[schlafen(0,True),schlafen(1,True)]
     B=[bild(re=None),bild(),bild(17),bild(12),bild(10,1),bild(10,-1),bild(10,0,True),bild(9,1,re=10),bild(5,0,li=14,re=14,brust=True),bild(6,-1,li=9,re=15,brust=True)]
     return [f.bild() for f in fr],B
 

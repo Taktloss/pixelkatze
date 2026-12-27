@@ -152,7 +152,8 @@ PlasmoidItem {
             leisteOben = buehne.mapToItem(oben, 0, 0).y - randOben
             leisteHoehe = buehne.height + randOben + randUnten
         }
-        readonly property int bild: ablauf[zustand].bilder[schritt % ablauf[zustand].bilder.length]
+        // Nach links schlafend: Bilder 26 und 27 mit seitenverkehrtem Z, das Spiegeln dreht es wieder richtig
+        readonly property int bild: ablauf[zustand].bilder[schritt % ablauf[zustand].bilder.length] + (zustand === "schlafen" && richtung < 0 ? 16 : 0)
 
         function wechsle(neu, dauer) { zustand = neu; schritt = 0; rest = dauer }
         function zufall(a, b) { return a + Math.floor(Math.random() * (b - a + 1)) }
@@ -295,7 +296,7 @@ PlasmoidItem {
                     source: buehne.bildreihe
                     smooth: true
                     mipmap: true
-                    width: 26 * katze.width
+                    width: 28 * katze.width
                     height: katze.height
                     x: buehne.zustand === "gucken" ? 0 : -buehne.bild * katze.width
                 }

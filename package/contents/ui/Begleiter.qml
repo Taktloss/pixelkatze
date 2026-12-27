@@ -19,7 +19,7 @@ Item {
     property int stupser: 0
     property real ort: spielplatz.width * (platz ? 0.6 : 0.35)
     readonly property var folge: spielplatz.ablauf[zustand === "nach" ? "laufen" : zustand]
-    readonly property int bild: folge.bilder[schritt % folge.bilder.length]
+    readonly property int bild: folge.bilder[schritt % folge.bilder.length] + (zustand === "schlafen" && richtung < 0 ? 16 : 0)
 
     width: haupt.width
     height: haupt.height
@@ -89,7 +89,7 @@ Item {
             source: k.reihe
             smooth: true
             mipmap: true
-            width: 26 * k.width
+            width: 28 * k.width
             height: k.height
             x: -k.bild * k.width
         }
