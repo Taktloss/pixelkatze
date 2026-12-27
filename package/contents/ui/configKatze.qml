@@ -12,6 +12,7 @@ KCM.SimpleKCM {
     property string cfg_hund
     property alias cfg_wolle: wolle.checked
     property alias cfg_spielen: spielen.value
+    property alias cfg_miteinander: miteinander.value
     readonly property var felle: [
         { text: "Grau getigert", wert: "grau" },
         { text: "Orange", wert: "orange" },
@@ -90,6 +91,7 @@ KCM.SimpleKCM {
         }
         QQC2.CheckBox { id: wolle; Kirigami.FormData.label: "Wollknäuel:"; text: "anzeigen" }
         QQC2.SpinBox { id: spielen; enabled: wolle.checked; Kirigami.FormData.label: "Spielt damit (0 = nie):"; from: 0; to: 50; stepSize: 1 }
+        QQC2.SpinBox { id: miteinander; enabled: cfg_hund !== "keiner" || cfg_begleitung !== "keine"; Kirigami.FormData.label: "Spielen miteinander (0 = nie):"; from: 0; to: 50; stepSize: 1 }
         QQC2.CheckBox { id: herzen; Kirigami.FormData.label: "Herzchen:"; text: "anzeigen" }
     }
 }

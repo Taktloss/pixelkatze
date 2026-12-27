@@ -9,6 +9,17 @@ Item {
     property string hund: ""
     readonly property int rahmen: hund === "dackel" ? 36 : hund ? 30 : 28 // Bildbreite im Streifen
     property int platz: 0
+    readonly property bool spieltier: true
+    readonly property bool da: true
+    readonly property real breite: width
+    signal entfernt(var tier)
+    Component.onDestruction: entfernt(k)
+    // Ziel statt x: x gleitet noch dorthin
+    function lage() { return Math.max(0, Math.min(ort, spielplatz.width - width)) }
+    function setzeLage(x) { ort = x }
+    function dreh(r) { richtung = r }
+    function stand() { return zustand }
+    function herzchen() { herzAnim.restart() }
     property real schlaf: 0.5
     property bool herzen: true
     property url reihe
@@ -21,15 +32,18 @@ Item {
     property int stupser: 0
     property real ort: spielplatz.width * [0.35, 0.6, 0.8][platz]
     readonly property var folge: spielplatz.ablauf[zustand === "nach" ? "laufen" : zustand]
-    readonly property int bild: folge.bilder[schritt % folge.bilder.length] + (zustand === "schlafen" && richtung < 0 ? 16 : 0)
+    // Hunde freuen sich mit wedelndem Schwanz
+    readonly property bool wedelt: hund !== "" && (zustand === "freuen" || zustand === "spielkuscheln")
+    readonly property int bild: wedelt ? 14 + schritt % 2 : folge.bilder[schritt % folge.bilder.length] + (zustand === "schlafen" && richtung < 0 ? 16 : 0)
 
+    z: klein ? 2 : hund ? 1 : 0
     width: Math.round(haupt.width * rahmen / 28)
     height: haupt.height
     x: Math.round(Math.max(0, Math.min(ort, spielplatz.width - width)))
     y: spielplatz.leisteOben + spielplatz.leisteHoehe - height
     Behavior on x { NumberAnimation { duration: 100 / k.spielplatz.tempo } }
 
-    function wechsle(neu, dauer) { zustand = neu; schritt = 0; rest = dauer }
+    function wechsle(neu, dauer) { if (neu === zustand && dauer > 9000) return; zustand = neu; schritt = 0; rest = dauer }
     // Platz neben der Hauptkatze, am Rand auf die andere Seite
     function wunsch() {
         const max = Math.max(0, spielplatz.width - width), weit = haupt.width * (klein ? 0.6 : 0.85)
@@ -51,7 +65,8 @@ Item {
         if (zustand === "tatzen" && --stupser > 0) return wechsle("jagen", 90)
         if (zustand === "schlafen") return wechsle("strecken", 4)
         if (zustand === "sitzen" || zustand === "lecken") {
-            if (!b.unterwegs && b.zustand !== "jagen" && b.zustand !== "laufen" && !b.klettert && Math.abs(wunsch() - ort) > width * 0.25) return wechsle("nach", 200)
+            if (b.ladeEin(k, false)) return
+            if (!b.spiel && !b.unterwegs && b.zustand !== "jagen" && b.zustand !== "laufen" && !b.klettert && Math.abs(wunsch() - ort) > width * 0.25) return wechsle("nach", 200)
             if (b.willSpielen()) { stupser = b.zufall(2, klein ? 5 : 3); return wechsle("jagen", 90) }
             if (w < (b.zustand === "schlafen" ? Math.max(schlaf, 0.7) * (schlaf > 0 ? 1 : 0) : schlaf)) return wechsle("schlafen", b.zufall(130, 400))
             if (zustand === "sitzen") return wechsle("lecken", b.zufall(14, 28))
@@ -76,13 +91,6 @@ Item {
             }
             if (k.zustand === "tatzen" && k.schritt === 1) b.stosse(k.richtung)
             if (--k.rest <= 0) k.weiter()
-        }
-    }
-    Connections {
-        target: k.spielplatz
-        function onGestreichelt() {
-            herzAnim.restart()
-            if (k.zustand === "schlafen") k.wechsle("strecken", 4)
         }
     }
     Item {

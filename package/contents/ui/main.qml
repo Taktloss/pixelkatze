@@ -9,7 +9,7 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     readonly property var cfg: Plasmoid.configuration
     toolTipMainText: cfg.katzenname
-    toolTipSubText: "Anklicken zum Streicheln"
+    toolTipSubText: "Klick: streicheln, Doppelklick: zusammen spielen"
 
     fullRepresentation: Item {
         id: buehne
@@ -33,7 +33,13 @@ PlasmoidItem {
             kuscheln:    { bilder: [16, 17, 17, 16], takt: 320 },
             schrubben:   { bilder: [20, 21, 22, 23], takt: 210 },
             jagen:    { bilder: [0, 1, 2, 3], takt: 100 },
-            tatzen:   { bilder: [24, 25, 24], takt: 150 }
+            tatzen:   { bilder: [24, 25, 24], takt: 150 },
+            freuen:   { bilder: [16, 17, 17, 16], takt: 220 },
+            // Im gemeinsamen Spiel fuehrt der Spielleiter, die Tiere zeigen nur das passende Bild
+            spiellauf:    { bilder: [0, 1, 2, 3], takt: 130 },
+            spielsitz:    { bilder: [4, 5], takt: 420 },
+            spieltatz:    { bilder: [24, 25], takt: 200 },
+            spielkuscheln:{ bilder: [16, 17, 17, 16], takt: 300 }
         })
         // Einmal ueber die Leiste und zurueck, alles aus einem Bildstreifen (klettern-*.png), der immer
         // auf seiner Unterkante steht: [Bild, Hoehe (0 = Boden, 1 = Oberkante der Leiste), Dauer in ms]
@@ -129,7 +135,7 @@ PlasmoidItem {
         // Zufaellige Stelle, moeglichst weit weg von den anderen Tieren
         function freierPlatz() {
             const max = Math.max(0, width - katze.width)
-            const andere = Array.from(boden.children).filter(t => t.haupt).map(t => t.x + t.width / 2)
+            const andere = Array.from(boden.children).filter(t => t.spieltier).map(t => t.x + t.width / 2)
             let beste = 0, luft = -1
             for (let i = 0; i < 12; i++) {
                 const x = zufall(0, max), l = Math.min(katze.width, ...andere.map(a => Math.abs(a - x - katze.width / 2)))
@@ -137,7 +143,7 @@ PlasmoidItem {
             }
             return beste
         }
-        function willSpielen() { return root.cfg.wolle && Math.random() < root.cfg.spielen / 100 }
+        function willSpielen() { return !spiel && root.cfg.wolle && Math.random() < root.cfg.spielen / 100 }
         Timer {
             interval: 33
             repeat: true
@@ -201,9 +207,10 @@ PlasmoidItem {
                 return
             }
             if ((zustand === "sitzen" || zustand === "lecken") && willSpielen()) { stupser = zufall(2, 4); wechsle("jagen", 90); return }
+            if ((zustand === "sitzen" || zustand === "lecken") && ladeEin(haupttier, false)) return
             const schlaf = root.cfg.schlaf / 100, z = Math.random()
             if (zustand === "schlafen") wechsle("strecken", 4)
-            else if (zustand === "laufen" || zustand === "klettern") wechsle("sitzen", zufall(20, 60))
+            else if (zustand === "laufen" || zustand === "klettern" || zustand === "freuen") wechsle("sitzen", zufall(20, 60))
             else if (zustand === "strecken") { if (z < 0.5) losLaufen(); else wechsle("sitzen", zufall(20, 60)) }
             else if (z < schlaf) wechsle("schlafen", zufall(150, 450))
             else if (z < schlaf + (1 - schlaf) * 0.8) {
@@ -250,6 +257,136 @@ PlasmoidItem {
                 if (--buehne.rest <= 0) buehne.weiter()
             }
         }
+
+        // ---- Alle Tiere gemeinsam ----
+        // Die Hauptkatze mit denselben Funktionen wie ein Begleiter
+        QtObject {
+            id: haupttier
+            readonly property real breite: katze.width
+            readonly property real nase: 0.78
+            readonly property bool da: !buehne.unterwegs && !buehne.klettert
+            function lage() { return katze.x }
+            function setzeLage(x) { buehne.katzeX = x; buehne.daheim = buehne.basisX + katze.x }
+            function dreh(r) { buehne.richtung = r }
+            function stand() { return buehne.zustand }
+            function wechsle(z, dauer) { if (buehne.zustand !== z) buehne.wechsle(z, dauer) }
+            function herzchen() { herzAnim.restart() }
+        }
+        function alleTiere() { return [haupttier].concat(Array.from(boden.children).filter(t => t.spieltier)).filter(t => t.da) }
+        function imSpiel(t) { return !!spiel && (spiel.a === t || spiel.b === t) }
+        // Das Tier unter der Maus; liegen mehrere uebereinander, das mit der naechsten Mitte
+        function tierBei(x) {
+            const nah = t => Math.abs(t.lage() + t.breite / 2 - x)
+            return alleTiere().filter(t => nah(t) <= t.breite * 0.45).sort((a, b) => nah(a) - nah(b))[0] || null
+        }
+        function anklicken(x) {
+            const t = tierBei(x)
+            // Das Knaeuel ist klein und liegt vorn, deshalb hat es Vorrang
+            if (root.cfg.wolle && !spiel && x > ballX - 3 && x < ballX + ballBreite + 3) { stosse(x < ballX + ballBreite / 2 ? 1 : -1); return }
+            if (!t) return
+            t.herzchen()
+            if (imSpiel(t)) return
+            if (t.stand() === "schlafen") t.wechsle("strecken", 4)
+            else t.wechsle("freuen", 8)
+        }
+
+        // Gemeinsames Spiel von zwei Tieren: { a, b, art, phase, warte, runden, dran, zielA, zielB }
+        property var spiel: null
+        // Sucht einen Spielpartner. Beim Doppelklick wird er notfalls geweckt, sonst entscheidet der Zufall.
+        function ladeEin(tier, sofort) {
+            if (spiel || !tier.da || (!sofort && Math.random() >= root.cfg.miteinander / 100)) return false
+            const wach = t => ["sitzen", "lecken", "freuen"].includes(t.stand()) || (sofort && ["schlafen", "strecken", "laufen", "nach"].includes(t.stand()))
+            const fern = t => Math.abs(t.lage() - tier.lage())
+            const partner = alleTiere().filter(t => t !== tier && wach(t)).sort((a, b) => fern(a) - fern(b))[0]
+            if (!partner || !(sofort ? wach(tier) : true)) return false
+            const ballFrei = root.cfg.wolle && !alleTiere().some(t => ["jagen", "tatzen"].includes(t.stand()))
+            const arten = ["raufen", "kuscheln", "fangen"].concat(ballFrei ? ["ball", "ball"] : [])
+            return beginne(tier, partner, arten[zufall(0, arten.length - 1)])
+        }
+        function beginne(eins, zwei, art) {
+            // a sitzt links und schaut nach rechts, b sitzt rechts und schaut nach links
+            const links = eins.lage() + eins.breite / 2 <= zwei.lage() + zwei.breite / 2
+            const a = links ? eins : zwei, b = links ? zwei : eins
+            const luecke = { ball: ballBreite * 3.5, raufen: 1 * faktor, kuscheln: -2 * faktor, fangen: 3 * faktor }[art]
+            const spanne = a.breite * a.nase + luecke + b.breite * b.nase
+            if (spanne > width) return art === "ball" && beginne(eins, zwei, "kuscheln")
+            const mitte = art === "ball" ? ballX + ballBreite / 2 - luecke / 2 - a.breite * a.nase + spanne / 2
+                                         : (a.lage() + b.lage() + b.breite) / 2
+            const start = Math.max(0, Math.min(width - spanne, mitte - spanne / 2))
+            const platz = (t, x) => Math.max(0, Math.min(width - t.breite, x))
+            if (art === "ball") ballV = 0
+            spiel = { a: a, b: b, art: art, phase: "treffen", warte: 0, runden: { ball: zufall(5, 9), raufen: zufall(5, 9), kuscheln: 1, fangen: 2 }[art], dran: zufall(0, 1),
+                      zielA: platz(a, start), zielB: platz(b, start + a.breite * a.nase + luecke - (1 - b.nase) * b.breite), zeit: 0 }
+            return true
+        }
+        // Ein Schritt zum Ziel, true wenn angekommen
+        function schrittZu(t, ziel, weite) {
+            const weg = ziel - t.lage()
+            if (Math.abs(weg) <= weite) { t.setzeLage(ziel); return true }
+            t.dreh(weg > 0 ? 1 : -1)
+            t.wechsle("spiellauf", 9999)
+            t.setzeLage(t.lage() + (weg > 0 ? weite : -weite))
+            return false
+        }
+        function spielEnde(tier) {
+            if (!spiel || (tier && !imSpiel(tier))) return
+            const s = spiel
+            spiel = null
+            for (const t of [s.a, s.b]) if (t !== tier) t.wechsle("sitzen", zufall(20, 50))
+        }
+        function spielschritt() {
+            const s = spiel, a = s.a, b = s.b, weite = 2 * faktor
+            if (++s.zeit > 400) { spielEnde(null); return } // hoechstens rund 40 Sekunden
+            if (s.warte > 0) { s.warte--; return }
+            if (s.phase === "treffen") {
+                const da = schrittZu(a, s.zielA, weite), db = schrittZu(b, s.zielB, weite)
+                if (da) { a.dreh(1); a.wechsle("spielsitz", 9999) }
+                if (db) { b.dreh(-1); b.wechsle("spielsitz", 9999) }
+                if (da && db) { s.phase = s.art; s.warte = 4 }
+                return
+            }
+            const dran = s.dran ? b : a, anderer = s.dran ? a : b
+            if (s.phase === "ball" || s.phase === "raufen") {
+                if (s.runden-- <= 0) { s.phase = "freude"; return }
+                anderer.wechsle("spielsitz", 9999)
+                dran.wechsle("spieltatz", 9999)
+                if (s.phase === "ball") {
+                    // Knaeuel liegt danach vor den Pfoten des anderen
+                    const vorA = a.lage() + a.breite * a.nase, vorB = b.lage() + b.breite * (1 - b.nase) - ballBreite
+                    rollen.to = Math.max(0, Math.min(width - ballBreite, s.dran ? vorA : vorB))
+                    rollen.restart()
+                }
+                s.dran = 1 - s.dran
+                s.warte = s.phase === "ball" ? 11 : zufall(4, 7)
+            } else if (s.phase === "kuscheln" || s.phase === "freude") {
+                a.wechsle("spielkuscheln", 9999)
+                b.wechsle("spielkuscheln", 9999)
+                a.herzchen()
+                b.herzchen()
+                s.phase = "schluss"
+                s.warte = s.art === "kuscheln" ? 40 : 16
+            } else if (s.phase === "fangen") {
+                // Einer laeuft bis ans Ende, der andere hinterher; danach umgekehrt
+                const rechts = s.dran === 1, vorn = rechts ? b : a, hinten = rechts ? a : b
+                const ende = rechts ? width - vorn.breite : 0, folgt = rechts ? ende - hinten.breite * 0.8 : vorn.breite * 0.8
+                const angekommen = schrittZu(vorn, ende, weite)
+                if (angekommen) { vorn.dreh(rechts ? -1 : 1); vorn.wechsle("spielsitz", 9999) }
+                if (schrittZu(hinten, Math.max(0, Math.min(width - hinten.breite, folgt)), weite * 0.9) && angekommen) {
+                    hinten.dreh(rechts ? 1 : -1)
+                    hinten.wechsle("spieltatz", 9999)
+                    s.warte = 8
+                    s.dran = 1 - s.dran
+                    if (--s.runden <= 0) s.phase = "freude"
+                }
+            } else spielEnde(null)
+        }
+        Timer {
+            interval: 100 / buehne.tempo
+            repeat: true
+            running: buehne.visible && buehne.spiel !== null
+            onTriggered: buehne.spielschritt()
+        }
+        NumberAnimation { id: rollen; target: buehne; property: "ballX"; duration: 800 / buehne.tempo; easing.type: Easing.OutQuad }
 
         // Unsichtbarer Platzhalter: merkt sich den Stammplatz im Widget
         Item {
@@ -324,13 +461,14 @@ PlasmoidItem {
         Item {
             id: boden
             parent: buehne.Window.window ? buehne.Window.window.contentItem : buehne
-            z: 9998
+            z: 10000 // vor der grossen Katze, damit kleine Tiere nicht verschwinden
             visible: buehne.visible
             x: buehne.basisX
             width: buehne.width
             Repeater {
                 model: ({ kaetzchen: ["kaetzchen"], partner: ["katze"], familie: ["katze", "kaetzchen"] }[root.cfg.begleitung] || []).concat(root.cfg.hund === "keiner" ? [] : ["hund"])
                 Begleiter {
+                    onEntfernt: tier => buehne.spielEnde(tier)
                     required property string modelData
                     required property int index
                     spielplatz: buehne
@@ -345,6 +483,7 @@ PlasmoidItem {
             }
             Image {
                 visible: root.cfg.wolle
+                z: 3
                 source: Qt.resolvedUrl("../images/wolle.png")
                 smooth: true
                 mipmap: true
@@ -355,7 +494,6 @@ PlasmoidItem {
                 rotation: buehne.ballX / (Math.PI * buehne.ballBreite) * 360
             }
         }
-        signal gestreichelt()
 
         property real herz: 0
         SequentialAnimation on herz {
@@ -368,15 +506,10 @@ PlasmoidItem {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: mouse => {
-                if (root.cfg.wolle && mouse.x > buehne.ballX - 3 && mouse.x < buehne.ballX + buehne.ballBreite + 3) {
-                    buehne.stosse(mouse.x < buehne.ballX + buehne.ballBreite / 2 ? 1 : -1)
-                    return
-                }
-                buehne.gestreichelt()
-                herzAnim.restart()
-                if (buehne.unterwegs || buehne.klettert) return // Ausflug und Klettern nicht unterbrechen
-                buehne.wechsle(buehne.zustand === "schlafen" ? "strecken" : "sitzen", buehne.zustand === "schlafen" ? 4 : 10)
+            onClicked: mouse => buehne.anklicken(mouse.x)
+            onDoubleClicked: mouse => {
+                const t = buehne.tierBei(mouse.x)
+                if (t) buehne.ladeEin(t, true)
             }
         }
     }

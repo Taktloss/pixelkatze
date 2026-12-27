@@ -174,7 +174,7 @@ def ktatzen(i):
     f=ksitzen(1); y=(10,15)[i]; f.px('g',(15,13),(16,13),(17,(11,14)[i]),(17,13)); f.r('w',17,y,19,y+1); return f
 def kaetzchen():
     s=[ksitzen(0),ksitzen(1),ksitzen(0,True)]
-    fr=[klaufen(i) for i in range(4)]+s+[kputzen(0),kputzen(1),kputzen(0)]+[kschlafen(0),kschlafen(1),s[2],s[0]]+[s[0]]*10+[ktatzen(0),ktatzen(1)]+[kschlafen(0,True),kschlafen(1,True)]
+    fr=[klaufen(i) for i in range(4)]+s+[kputzen(0),kputzen(1),kputzen(0)]+[kschlafen(0),kschlafen(1),s[2],s[0]]+[s[0]]*2+[ksitzen(0,True),ksitzen(1,True)]+[s[0]]*6+[ktatzen(0),ktatzen(1)]+[kschlafen(0,True),kschlafen(1,True)]
     return [f.bild() for f in fr]
 # Hunde: gleiche Bildnummern wie die Katze, eigene Bildbreite
 def zett(f,zx,zy,links): f.frei('z',*[(zx+a,zy) for a in range(4)],(zx+(1 if links else 2),zy+1),(zx+(2 if links else 1),zy+2),*[(zx+a,zy+3) for a in range(4)])
@@ -236,7 +236,7 @@ def wtatzen(i):
     f=wsitzen(0,False,True); y=(12,15)[i]; f.r('g',18,13,20,14); f.r('w',21,y,23,y+1); f.px('g',(20,13+i),(21,13+i)); return f
 def hund(lauf,sitz,kratz,schlaf,streck,tatz):
     s=[sitz(0),sitz(1),sitz(0,True)]
-    return [f.bild() for f in [lauf(i) for i in range(4)]+s+[kratz(i) for i in range(3)]+[schlaf(0),schlaf(1),streck(0),streck(1)]+[s[0]]*10+[tatz(0),tatz(1),schlaf(0,True),schlaf(1,True)]]
+    return [f.bild() for f in [lauf(i) for i in range(4)]+s+[kratz(i) for i in range(3)]+[schlaf(0),schlaf(1),streck(0),streck(1),s[0],sitz(0,False,True)]+[s[0]]*8+[tatz(0),tatz(1),schlaf(0,True),schlaf(1,True)]]
 def wolle():
     f=F()
     for y in range(9):

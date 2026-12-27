@@ -16,6 +16,7 @@
     <entry name="hund" type="String"><default>keiner</default></entry>
     <entry name="wolle" type="Bool"><default>true</default></entry>
     <entry name="spielen" type="Int"><default>8</default><min>0</min><max>50</max></entry>
+    <entry name="miteinander" type="Int"><default>10</default><min>0</min><max>50</max></entry>
     <entry name="herzen" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>

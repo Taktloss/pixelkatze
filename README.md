@@ -7,10 +7,11 @@ Eine kleine Pixel-Katze, die in deiner KDE-Taskleiste wohnt. *(English below)*
 - schläft viel, setzt sich, leckt sich die Pfoten und streckt sich
 - besucht ab und zu deine Programm-Icons, schnüffelt daran und streicht daran entlang
 - klettert manchmal über die Taskleiste, verschwindet dahinter, guckt wieder hervor und klettert nach vorne zurück
-- freut sich, wenn du sie anklickst
+- jedes Tier freut sich einzeln, wenn du es anklickst
 - vier Fellfarben: grau getigert, orange, schwarz und creme
 - auf Wunsch mit Kätzchen, Partnerkatze oder beidem, dazu ein kleiner Hund: Golden-Retriever-Welpe oder Dackel
 - spielt mit einem Wollknäuel, das du auch selbst anstupsen kannst
+- zu zweit spielen sie miteinander: Knäuel zurollen, raufen, kuscheln oder eine kurze Runde Fangen. Mit einem Doppelklick lädst du ein Tier und seinen nächsten Nachbarn dazu ein
 
 ## Installieren
 
@@ -20,7 +21,7 @@ Du brauchst KDE Plasma 6.
 2. Öffne ein Terminal im Download-Ordner und installiere sie:
 
    ```bash
-   kpackagetool6 -t Plasma/Applet -i pixelkatze-1.3.0.plasmoid
+   kpackagetool6 -t Plasma/Applet -i pixelkatze-1.4.0.plasmoid
    ```
 
 3. Klicke mit der rechten Maustaste auf die Taskleiste und öffne die Miniprogramm-Auswahl.
@@ -45,12 +46,13 @@ Rechtsklick auf die Katze, dann ihre Einstellungen öffnen:
 | Hund | keiner, Golden-Retriever-Welpe oder Dackel |
 | Wollknäuel | an oder aus |
 | Spielt damit | höher heißt öfter, 0 heißt nie |
+| Spielen miteinander | höher heißt öfter, 0 heißt nie. Der Doppelklick geht immer |
 | Herzchen | an oder aus |
 
 ## Aktualisieren und entfernen
 
 ```bash
-kpackagetool6 -t Plasma/Applet -u pixelkatze-1.3.0.plasmoid
+kpackagetool6 -t Plasma/Applet -u pixelkatze-1.4.0.plasmoid
 ```
 
 Melde dich danach einmal ab und wieder an, damit Plasma die neue Version lädt.
@@ -70,10 +72,10 @@ kpackagetool6 -t Plasma/Applet -r io.github.taktloss.pixelkatze
 
 ## English
 
-A little pixel cat that lives in your KDE Plasma 6 panel. It sleeps a lot, grooms itself, visits your task icons and sometimes climbs over the panel, hides behind it, peeks out and climbs back. You can add a kitten, a partner cat, a small dog, and there is a ball of wool to play with.
+A little pixel cat that lives in your KDE Plasma 6 panel. It sleeps a lot, grooms itself, visits your task icons and sometimes climbs over the panel, hides behind it, peeks out and climbs back. You can add a kitten, a partner cat, a small dog, and there is a ball of wool to play with. Click an animal to pet it, double-click it to start a game with its nearest friend.
 
 1. Download the latest `.plasmoid` file from [Releases](https://github.com/Taktloss/pixelkatze/releases/latest).
-2. Run `kpackagetool6 -t Plasma/Applet -i pixelkatze-1.3.0.plasmoid`.
+2. Run `kpackagetool6 -t Plasma/Applet -i pixelkatze-1.4.0.plasmoid`.
 3. Right-click the panel, open the widget list, search for "Pixel Cat" and drag it into the panel.
 
 Right-click the cat to change its fur, size, speed and habits. The settings page is in German for now.
