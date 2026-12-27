@@ -84,8 +84,6 @@ def streichen(i):
     f.r('g',5,8+b,18,13,True); f.r('g',8,7+b,14,8+b,True); f.r('w',8,13,15,13)
     for x in(8,11,14): f.px('d',(x,7+b),(x,8+b),(x,9+b))
     kopf(f,17,6+b,'zu'); f.r('c',16,12,18,12); f.px('p',(19,10+b),(18,10+b)); return f
-fr=[laufen(i) for i in range(4)]+[sitzen(i) for i in range(3)]+[lecken(i) for i in range(3)]+[schlafen(i) for i in range(2)]+[strecken(i) for i in range(2)]
-fr+=[steh(hoch,18,8,False),steh(hoch2,18,9,False),steh(hoch,18,5,True),steh(hoch2,19,6,True),steh(hoch,17,6,True,0,1),steh(hoch2,16,5,True,0,1)]+[streichen(i) for i in range(4)]
 def gesicht(f,y,blick=0,zu=False,x=7):
     f.r('g',x,y,x+13,y+9,True)
     for a,s in((x,1),(x+13,-1)):
@@ -105,14 +103,21 @@ def bild(kopfy=None,blick=0,zu=False,li=16,re=16,brust=False):
     if li is not None: pfote(f,2,li)
     if re is not None: pfote(f,22,re)
     return f.bild()
-B=[bild(re=None),bild(),bild(17),bild(12),bild(10,1),bild(10,-1),bild(10,0,True),bild(9,1,re=10),bild(5,0,li=14,re=14,brust=True),bild(6,-1,li=9,re=15,brust=True)]
+def alle_bilder():
+    fr=[laufen(i) for i in range(4)]+[sitzen(i) for i in range(3)]+[lecken(i) for i in range(3)]+[schlafen(i) for i in range(2)]+[strecken(i) for i in range(2)]
+    fr+=[steh(hoch,18,8,False),steh(hoch2,18,9,False),steh(hoch,18,5,True),steh(hoch2,19,6,True),steh(hoch,17,6,True,0,1),steh(hoch2,16,5,True,0,1)]+[streichen(i) for i in range(4)]
+    B=[bild(re=None),bild(),bild(17),bild(12),bild(10,1),bild(10,-1),bild(10,0,True),bild(9,1,re=10),bild(5,0,li=14,re=14,brust=True),bild(6,-1,li=9,re=15,brust=True)]
+    return [f.bild() for f in fr],B
 
 def streifen(bilder,oben,unten,datei):
     s=Image.new('RGBA',(W*len(bilder),H))
     for i,b in enumerate(bilder): s.paste(b,(i*W,0))
     s=s.crop((0,oben,s.width,unten)); s.resize((s.width*8,s.height*8),0).save(BILDER/datei)
-K=[f.bild() for f in fr]
-streifen(K,1,19,'katze.png'); streifen(B,0,20,'gucken.png')
+FELL={'grau':((150,158,176),(104,111,130),(38,36,50)),'orange':((232,156,84),(190,108,48),(58,34,28)),'schwarz':((74,74,90),(50,50,64),(128,130,152)),'creme':((240,222,194),(204,172,136),(70,54,48))}
+for name,(hell,streif,rand) in reversed(FELL.items()):
+    C['g'],C['d'],OUT=hell,streif,rand
+    K,B=alle_bilder()
+    streifen(K,1,19,f'katze-{name}.png'); streifen(B,0,20,f'gucken-{name}.png')
 
 # Vorschau: laufen, sitzen, lecken, schnueffeln, streichen, schlafen, gucken
 def szene(b): z=Image.new('RGBA',(W+8,H+4),(45,50,60,255)); z.paste(b,(4,2),b); return z.resize((z.width*6,z.height*6),0).convert('P',palette=Image.ADAPTIVE)

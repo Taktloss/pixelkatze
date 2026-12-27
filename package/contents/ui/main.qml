@@ -7,17 +7,17 @@ PlasmoidItem {
     id: root
     preferredRepresentation: fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-    toolTipMainText: "Pixel-Katze"
+    readonly property var cfg: Plasmoid.configuration
+    toolTipMainText: cfg.katzenname
     toolTipSubText: "Anklicken zum Streicheln"
 
     fullRepresentation: Item {
         id: buehne
-        clip: true
         Layout.minimumWidth: 60
-        Layout.preferredWidth: 280
-        Layout.maximumWidth: 280
+        Layout.preferredWidth: root.cfg.revier
+        Layout.maximumWidth: root.cfg.revier
         Layout.fillHeight: true
-        implicitWidth: 280
+        implicitWidth: root.cfg.revier
         implicitHeight: 34
 
         // Bilder im Streifen: 0-3 laufen, 4-6 sitzen, 7-9 lecken, 10-11 schlafen, 12-13 strecken
@@ -99,8 +99,29 @@ PlasmoidItem {
         }
         property int richtung: 1
         property real katzeX: 10
-        // volle Hoehe der Leiste, nicht nur die des Widgets mit seinem Rand
-        readonly property real faktor: Math.max(1, (buehne.Window.window ? buehne.Window.window.height : height) / 18)
+        // Sichtbare Leiste im Leistenfenster. Schwebt sie, ist das Fenster hoeher als die Leiste.
+        property real leisteOben: 0
+        property real leisteHoehe: height
+        readonly property real faktor: Math.max(1, leisteHoehe * root.cfg.groesse / 100 / 18)
+        readonly property real tempo: root.cfg.tempo / 100
+        readonly property string bildreihe: Qt.resolvedUrl("../images/katze-" + root.cfg.fell + ".png")
+        readonly property string guckreihe: Qt.resolvedUrl("../images/gucken-" + root.cfg.fell + ".png")
+        function misseLeiste() {
+            const oben = Window.window ? Window.window.contentItem : null
+            if (!oben) return
+            const leiste = oben.children.length ? oben.children[0] : null
+            // Am genauesten ist der sichtbare Hintergrund der Leiste
+            const grund = leiste ? Array.from(leiste.children).find(k => k.visible && k.height > 10 && k.width > 200 && /FrameSvg/.test(String(k))) : null
+            if (grund) {
+                leisteOben = grund.mapToItem(oben, 0, 0).y
+                leisteHoehe = grund.height
+                return
+            }
+            const randOben = leiste && leiste.topPadding > 0 ? leiste.topPadding : 0
+            const randUnten = leiste && leiste.bottomPadding > 0 ? leiste.bottomPadding : 0
+            leisteOben = buehne.mapToItem(oben, 0, 0).y - randOben
+            leisteHoehe = buehne.height + randOben + randUnten
+        }
         readonly property int bild: ablauf[zustand].bilder[schritt % ablauf[zustand].bilder.length]
 
         function wechsle(neu, dauer) { zustand = neu; schritt = 0; rest = dauer }
@@ -114,29 +135,35 @@ PlasmoidItem {
                 else wechsle("zurueck", 9999)
                 return
             }
-            if (zustand !== "gucken" && zustand !== "schlafen" && (ersteRunde || w < 0.12) && starteAusflug()) { ersteRunde = false; return }
-            if (zustand !== "gucken" && zustand !== "schlafen" && w > 0.8) {
+            if (zustand !== "gucken" && zustand !== "schlafen" && root.cfg.ausfluege > 0 && (ersteRunde || w < root.cfg.ausfluege / 100) && starteAusflug()) { ersteRunde = false; return }
+            if (zustand !== "gucken" && zustand !== "schlafen" && w > 1 - root.cfg.gucken / 100) {
                 wechsle("gucken", ablauf.gucken.bilder.length)
                 return
             }
-            if (zustand === "laufen") wechsle("sitzen", zufall(8, 16))
-            else if (zustand === "schlafen") wechsle("strecken", 4)
-            else if (zustand === "strecken") losLaufen()
-            else if (zustand === "sitzen" && w < 0.5) wechsle("lecken", zufall(14, 28))
-            else if (zustand === "sitzen" && w < 0.65) wechsle("schlafen", zufall(30, 60))
-            else if (zustand === "lecken" && w < 0.4) wechsle("sitzen", zufall(6, 12))
+            const schlaf = root.cfg.schlaf / 100, z = Math.random()
+            if (zustand === "schlafen") wechsle("strecken", 4)
+            else if (zustand === "laufen" || zustand === "gucken") wechsle("sitzen", zufall(20, 60))
+            else if (zustand === "strecken") { if (z < 0.5) losLaufen(); else wechsle("sitzen", zufall(20, 60)) }
+            else if (z < schlaf) wechsle("schlafen", zufall(150, 450))
+            else if (z < schlaf + (1 - schlaf) * 0.8) {
+                if (zustand === "sitzen") wechsle("lecken", zufall(14, 28))
+                else wechsle("sitzen", zufall(20, 60))
+            }
             else losLaufen()
         }
         function losLaufen() {
             if (Math.random() < 0.5) richtung = -richtung
-            wechsle("laufen", zufall(20, 60))
+            wechsle("laufen", zufall(12, 34))
         }
 
         Timer {
-            interval: buehne.ablauf[buehne.zustand].takt
+            interval: buehne.ablauf[buehne.zustand].takt / buehne.tempo
             running: buehne.visible
             repeat: true
             onTriggered: {
+                buehne.misseLeiste()
+                // Liegt die Leiste fest an, ist ueber ihr kein Platz fuer "guckRest": Fenster selbst herunterziehen
+                if (guckFenster.visible && guckFenster.unten < 0) guckFenster.y += buehne.leisteOben - guckFenster.unten
                 buehne.schritt++
                 if (buehne.zustand === "laufen") {
                     const max = Math.max(0, buehne.width - katze.width)
@@ -162,26 +189,50 @@ PlasmoidItem {
             y: buehne.height - height
         }
 
-        // Schaut hinter der Taskleiste hervor: eigenes, nicht anklickbares Fenster direkt ueber der Leiste
+        // Schaut hinter der Leiste hervor. Das Fenster endet am Leistenfenster, bei schwebender
+        // Leiste also ueber einer Luecke. Den Rest bis zur Kante zeichnet "guckRest" weiter.
         PlasmaCore.Dialog {
+            id: guckFenster
             visualParent: katze
             location: PlasmaCore.Types.BottomEdge
             type: PlasmaCore.Dialog.Tooltip
             flags: Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
             backgroundHints: PlasmaCore.Dialog.NoBackground
             visible: buehne.visible && buehne.zustand === "gucken"
+            readonly property real unten: buehne.Window.window ? y + height - buehne.Window.window.y : 0
             mainItem: Item {
-                width: 28 * 4
-                height: 20 * 4
+                width: 28 * root.cfg.guckgroesse
+                height: 20 * root.cfg.guckgroesse
                 clip: true
                 Image {
-                    source: Qt.resolvedUrl("../images/gucken.png")
+                    source: buehne.guckreihe
                     smooth: true
                     mipmap: true
                     width: 10 * parent.width
                     height: parent.height
                     x: buehne.zustand === "gucken" ? -buehne.bild * parent.width : 0
+                    y: buehne.leisteOben - guckFenster.unten
                 }
+            }
+        }
+        Item {
+            id: guckRest
+            parent: buehne.Window.window ? buehne.Window.window.contentItem : buehne
+            z: 9999
+            visible: guckFenster.visible && height > 0
+            clip: true
+            x: buehne.Window.window ? guckFenster.x - buehne.Window.window.x : 0
+            y: guckFenster.unten
+            width: 28 * root.cfg.guckgroesse
+            height: Math.max(0, buehne.leisteOben - guckFenster.unten)
+            Image {
+                source: buehne.guckreihe
+                smooth: true
+                mipmap: true
+                width: 10 * parent.width
+                height: 20 * root.cfg.guckgroesse
+                x: buehne.zustand === "gucken" ? -buehne.bild * parent.width : 0
+                y: parent.height - height
             }
         }
 
@@ -194,14 +245,14 @@ PlasmoidItem {
             width: katze.width
             height: katze.height
             x: (buehne.unterwegs ? buehne.tourX : buehne.daheim)
-            y: parent.height - height
-            Behavior on x { enabled: buehne.zustand !== "gucken"; NumberAnimation { duration: buehne.zustand === "schrubben" ? 210 : 90 } }
+            y: buehne.leisteOben + buehne.leisteHoehe - height
+            Behavior on x { enabled: buehne.zustand !== "gucken"; NumberAnimation { duration: (buehne.zustand === "schrubben" ? 210 : 90) / buehne.tempo } }
             Item {
                 anchors.fill: parent
                 clip: true
                 transform: Scale { origin.x: ausfluegler.width / 2; xScale: buehne.richtung }
                 Image {
-                    source: Qt.resolvedUrl("../images/katze.png")
+                    source: buehne.bildreihe
                     smooth: true
                     mipmap: true
                     width: 24 * katze.width
@@ -209,7 +260,7 @@ PlasmoidItem {
                     x: buehne.zustand === "gucken" ? 0 : -buehne.bild * katze.width
                 }
             }
-            Text { text: "\u2665"; color: "#f08c9b"; font.pixelSize: 12; opacity: buehne.herz; x: parent.width * 0.4; y: 0 }
+            Text { text: "\u2665"; color: "#f08c9b"; font.pixelSize: 12; opacity: root.cfg.herzen ? buehne.herz : 0; x: parent.width * 0.4; y: 0 }
         }
 
         property real herz: 0

@@ -1,25 +1,53 @@
 # Pixel-Katze
 
-Eine kleine Pixel-Katze, die in deiner KDE-Taskleiste wohnt.
+Eine kleine Pixel-Katze, die in deiner KDE-Taskleiste wohnt. *(English below)*
 
 ![Vorschau](docs/vorschau.gif)
 
-- läuft herum, setzt sich, leckt sich die Pfoten, schläft und streckt sich
-- besucht deine Programm-Icons, schnüffelt daran und streicht daran entlang
-- guckt ab und zu über die Kante der Taskleiste
+- schläft viel, setzt sich, leckt sich die Pfoten und streckt sich
+- besucht ab und zu deine Programm-Icons, schnüffelt daran und streicht daran entlang
+- guckt manchmal über die Kante der Taskleiste
 - freut sich, wenn du sie anklickst
+- vier Fellfarben: grau getigert, orange, schwarz und creme
 
 ## Installieren
 
-Du brauchst KDE Plasma 6. Lade die Datei `pixelkatze-….plasmoid` von der Seite „Releases“ und installiere sie:
+Du brauchst KDE Plasma 6.
+
+1. Lade die neueste Datei `pixelkatze-….plasmoid` von der Seite [Releases](https://github.com/Taktloss/pixelkatze/releases/latest) herunter.
+2. Öffne ein Terminal im Download-Ordner und installiere sie:
+
+   ```bash
+   kpackagetool6 -t Plasma/Applet -i pixelkatze-1.1.0.plasmoid
+   ```
+
+3. Klicke mit der rechten Maustaste auf die Taskleiste und öffne die Miniprogramm-Auswahl.
+4. Suche nach „Pixel-Katze“ und ziehe sie in die Taskleiste, am besten rechts neben die Fensterleiste.
+
+## Einstellen
+
+Rechtsklick auf die Katze, dann ihre Einstellungen öffnen:
+
+| Einstellung | Bedeutung |
+|---|---|
+| Name | erscheint, wenn du mit der Maus auf die Katze zeigst |
+| Fell | grau getigert, orange, schwarz oder creme |
+| Größe | in Prozent der Leistenhöhe |
+| Tempo | wie schnell sie sich bewegt |
+| Breite des Stammplatzes | wie viel Platz sie in der Leiste bekommt |
+| Schläft gern | höher heißt mehr Schlaf, 0 heißt nie |
+| Ausflüge zu den Icons | höher heißt öfter, 0 heißt nie |
+| Über die Leiste gucken | höher heißt öfter, 0 heißt nie |
+| Größe beim Gucken | wie groß sie über der Kante erscheint |
+| Herzchen | an oder aus |
+
+## Aktualisieren und entfernen
 
 ```bash
-kpackagetool6 -t Plasma/Applet -i pixelkatze-1.0.0.plasmoid
+kpackagetool6 -t Plasma/Applet -u pixelkatze-1.1.0.plasmoid
 ```
 
-Danach: Rechtsklick auf die Taskleiste, „Miniprogramme hinzufügen“, nach „Pixel-Katze“ suchen und in die Leiste ziehen.
-
-Aktualisieren geht mit `-u` statt `-i`, danach einmal ab- und anmelden. Entfernen:
+Melde dich danach einmal ab und wieder an, damit Plasma die neue Version lädt.
 
 ```bash
 kpackagetool6 -t Plasma/Applet -r io.github.taktloss.pixelkatze
@@ -27,12 +55,22 @@ kpackagetool6 -t Plasma/Applet -r io.github.taktloss.pixelkatze
 
 ## Gut zu wissen
 
-- Gedacht für eine waagerechte Taskleiste am unteren Rand. Andere Lagen sind nicht getestet.
-- Die Ausflüge brauchen die Fensterleiste von Plasma links von der Katze. Ohne sie bleibt die Katze auf ihrem Platz.
+- Gedacht für eine waagerechte Taskleiste am unteren Rand, schwebend oder anliegend. Andere Lagen sind nicht getestet.
+- Für die Ausflüge muss die Fensterleiste links von der Katze sitzen. Sonst bleibt die Katze auf ihrem Platz.
 
 ## Selbst bauen
 
-`./bauen.sh` erzeugt das Paket. `python3 tools/zeichnen.py` zeichnet alle Bilder neu (braucht Pillow).
+`./bauen.sh` erzeugt das Paket. `python3 tools/zeichnen.py` zeichnet alle Bilder neu und braucht Pillow.
+
+## English
+
+A little pixel cat that lives in your KDE Plasma 6 panel. It sleeps a lot, grooms itself, visits your task icons and sometimes peeks over the panel edge.
+
+1. Download the latest `.plasmoid` file from [Releases](https://github.com/Taktloss/pixelkatze/releases/latest).
+2. Run `kpackagetool6 -t Plasma/Applet -i pixelkatze-1.1.0.plasmoid`.
+3. Right-click the panel, open the widget list, search for "Pixel Cat" and drag it into the panel.
+
+Right-click the cat to change its fur, size, speed and habits. The settings page is in German for now.
 
 ## Lizenz
 

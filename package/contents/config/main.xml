@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="katzenname" type="String"><default>Pixel-Katze</default></entry>
+    <entry name="fell" type="String"><default>grau</default></entry>
+    <entry name="groesse" type="Int"><default>100</default><min>60</min><max>140</max></entry>
+    <entry name="tempo" type="Int"><default>100</default><min>50</min><max>150</max></entry>
+    <entry name="revier" type="Int"><default>280</default><min>60</min><max>800</max></entry>
+    <entry name="schlaf" type="Int"><default>50</default><min>0</min><max>90</max></entry>
+    <entry name="ausfluege" type="Int"><default>5</default><min>0</min><max>50</max></entry>
+    <entry name="gucken" type="Int"><default>8</default><min>0</min><max>50</max></entry>
+    <entry name="guckgroesse" type="Int"><default>4</default><min>2</min><max>7</max></entry>
+    <entry name="herzen" type="Bool"><default>true</default></entry>
+  </group>
+</kcfg>
