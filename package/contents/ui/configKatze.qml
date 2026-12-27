@@ -6,6 +6,17 @@ import org.kde.kcmutils as KCM
 KCM.SimpleKCM {
     property alias cfg_katzenname: katzenname.text
     property string cfg_fell
+    property string cfg_begleitung
+    property string cfg_partnerfell
+    property string cfg_kaetzchenfell
+    property alias cfg_wolle: wolle.checked
+    property alias cfg_spielen: spielen.value
+    readonly property var felle: [
+        { text: "Grau getigert", wert: "grau" },
+        { text: "Orange", wert: "orange" },
+        { text: "Schwarz", wert: "schwarz" },
+        { text: "Creme", wert: "creme" }
+    ]
     property alias cfg_groesse: groesse.value
     property alias cfg_tempo: tempo.value
     property alias cfg_revier: revier.value
@@ -21,12 +32,7 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: "Fell:"
             textRole: "text"
             valueRole: "wert"
-            model: [
-                { text: "Grau getigert", wert: "grau" },
-                { text: "Orange", wert: "orange" },
-                { text: "Schwarz", wert: "schwarz" },
-                { text: "Creme", wert: "creme" }
-            ]
+            model: felle
             currentIndex: Math.max(0, model.findIndex(m => m.wert === cfg_fell))
             onActivated: cfg_fell = currentValue
         }
@@ -38,6 +44,40 @@ KCM.SimpleKCM {
         QQC2.SpinBox { id: ausfluege; Kirigami.FormData.label: "Ausflüge zu den Icons (0 = nie):"; from: 0; to: 50; stepSize: 1 }
         QQC2.SpinBox { id: gucken; Kirigami.FormData.label: "Über die Leiste gucken (0 = nie):"; from: 0; to: 50; stepSize: 1 }
         QQC2.SpinBox { id: guckgroesse; Kirigami.FormData.label: "Größe beim Gucken:"; from: 2; to: 7 }
+        Item { Kirigami.FormData.isSection: true }
+        QQC2.ComboBox {
+            Kirigami.FormData.label: "Begleitung:"
+            textRole: "text"
+            valueRole: "wert"
+            model: [
+                { text: "Keine", wert: "keine" },
+                { text: "Kätzchen", wert: "kaetzchen" },
+                { text: "Partnerkatze", wert: "partner" },
+                { text: "Partnerkatze und Kätzchen", wert: "familie" }
+            ]
+            currentIndex: Math.max(0, model.findIndex(m => m.wert === cfg_begleitung))
+            onActivated: cfg_begleitung = currentValue
+        }
+        QQC2.ComboBox {
+            Kirigami.FormData.label: "Fell der Partnerkatze:"
+            textRole: "text"
+            valueRole: "wert"
+            model: felle
+            currentIndex: Math.max(0, model.findIndex(m => m.wert === cfg_partnerfell))
+            onActivated: cfg_partnerfell = currentValue
+            enabled: cfg_begleitung === "partner" || cfg_begleitung === "familie"
+        }
+        QQC2.ComboBox {
+            Kirigami.FormData.label: "Fell des Kätzchens:"
+            textRole: "text"
+            valueRole: "wert"
+            model: felle
+            currentIndex: Math.max(0, model.findIndex(m => m.wert === cfg_kaetzchenfell))
+            onActivated: cfg_kaetzchenfell = currentValue
+            enabled: cfg_begleitung === "kaetzchen" || cfg_begleitung === "familie"
+        }
+        QQC2.CheckBox { id: wolle; Kirigami.FormData.label: "Wollknäuel:"; text: "anzeigen" }
+        QQC2.SpinBox { id: spielen; enabled: wolle.checked; Kirigami.FormData.label: "Spielt damit (0 = nie):"; from: 0; to: 50; stepSize: 1 }
         QQC2.CheckBox { id: herzen; Kirigami.FormData.label: "Herzchen:"; text: "anzeigen" }
     }
 }

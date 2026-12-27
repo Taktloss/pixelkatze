@@ -32,6 +32,8 @@ PlasmoidItem {
             schnueffeln: { bilder: [14, 15, 14, 15, 14, 14], takt: 200 },
             kuscheln:    { bilder: [16, 17, 17, 16], takt: 320 },
             schrubben:   { bilder: [20, 21, 22, 23], takt: 210 },
+            jagen:    { bilder: [0, 1, 2, 3], takt: 100 },
+            tatzen:   { bilder: [24, 25, 24], takt: 150 },
             // eigene Bilder aus gucken.png: Pfoten, Kopf, umschauen, greifen, hochziehen
             gucken:   { bilder: [0, 1, 1, 2, 3, 4, 4, 4, 5, 5, 5, 6, 4, 7, 4, 7, 8, 9, 8, 9, 8, 8, 6, 5, 4, 3, 2, 1, 0], takt: 230 }
         })
@@ -97,10 +99,37 @@ PlasmoidItem {
             tourX += richtung * tempo
             return false
         }
+        // Wollknaeuel: rollt im Stammplatz, prallt an den Enden ab und laeuft aus
+        readonly property real ballBreite: 9 * faktor
+        property real ballX: width * 0.7
+        property real ballV: 0
+        property int stupser: 0
+        function stosse(dir) { ballV = dir * (0.5 + Math.random() * 0.7) * faktor * 2.4 }
+        // Wohin eine Katze laufen muss, damit ihre Pfote am Knaeuel ist
+        function ballZiel(x, breite, nase) {
+            const dir = ballX + ballBreite / 2 >= x + breite / 2 ? 1 : -1
+            const ziel = dir > 0 ? ballX - breite * nase : ballX + ballBreite - breite * (1 - nase)
+            return { dir: dir, x: Math.max(0, Math.min(width - breite, ziel)) }
+        }
+        function willSpielen() { return root.cfg.wolle && Math.random() < root.cfg.spielen / 100 }
+        Timer {
+            interval: 33
+            repeat: true
+            running: buehne.visible && buehne.ballV !== 0
+            onTriggered: {
+                const max = Math.max(0, buehne.width - buehne.ballBreite)
+                let x = buehne.ballX + buehne.ballV
+                if (x < 0 || x > max) { x = Math.max(0, Math.min(max, x)); buehne.ballV *= -0.6 }
+                buehne.ballX = x
+                buehne.ballV *= 0.95
+                if (Math.abs(buehne.ballV) < 0.15) buehne.ballV = 0
+            }
+        }
         property int richtung: 1
         property real katzeX: 10
         // Sichtbare Leiste im Leistenfenster. Schwebt sie, ist das Fenster hoeher als die Leiste.
         property real leisteOben: 0
+        property real basisX: 0
         property real leisteHoehe: height
         readonly property real faktor: Math.max(1, leisteHoehe * root.cfg.groesse / 100 / 18)
         readonly property real tempo: root.cfg.tempo / 100
@@ -109,6 +138,7 @@ PlasmoidItem {
         function misseLeiste() {
             const oben = Window.window ? Window.window.contentItem : null
             if (!oben) return
+            basisX = buehne.mapToItem(oben, 0, 0).x
             const leiste = oben.children.length ? oben.children[0] : null
             // Am genauesten ist der sichtbare Hintergrund der Leiste
             const grund = leiste ? Array.from(leiste.children).find(k => k.visible && k.height > 10 && k.width > 200 && /FrameSvg/.test(String(k))) : null
@@ -128,6 +158,8 @@ PlasmoidItem {
         function zufall(a, b) { return a + Math.floor(Math.random() * (b - a + 1)) }
         function weiter() {
             const w = Math.random()
+            if (zustand === "tatzen" && --stupser > 0) { wechsle("jagen", 90); return }
+            if (zustand === "tatzen" || zustand === "jagen") { wechsle("sitzen", zufall(20, 60)); return }
             if (zustand === "schnueffeln") { wechsle("kuscheln", 8); herzAnim.restart(); return }
             if (zustand === "kuscheln") { bahnen = zufall(2, 4); wechsle("schrubben", 9999); return }
             if (zustand === "schrubben") {
@@ -140,6 +172,7 @@ PlasmoidItem {
                 wechsle("gucken", ablauf.gucken.bilder.length)
                 return
             }
+            if ((zustand === "sitzen" || zustand === "lecken") && willSpielen()) { stupser = zufall(2, 4); wechsle("jagen", 90); return }
             const schlaf = root.cfg.schlaf / 100, z = Math.random()
             if (zustand === "schlafen") wechsle("strecken", 4)
             else if (zustand === "laufen" || zustand === "gucken") wechsle("sitzen", zufall(20, 60))
@@ -172,6 +205,13 @@ PlasmoidItem {
                     if (x >= max) { x = max; buehne.richtung = -1 }
                     buehne.katzeX = x
                 }
+                if (buehne.zustand === "jagen") {
+                    const z = buehne.ballZiel(buehne.katzeX, katze.width, 0.78), weg = z.x - buehne.katzeX, t = 3 * buehne.faktor
+                    if (Math.abs(weg) <= t) { buehne.katzeX = z.x; buehne.richtung = z.dir; buehne.wechsle("tatzen", 3); return }
+                    buehne.richtung = weg > 0 ? 1 : -1
+                    buehne.katzeX += buehne.richtung * t
+                }
+                if (buehne.zustand === "tatzen" && buehne.schritt === 1) buehne.stosse(buehne.richtung)
                 if (buehne.zustand === "hin") { if (buehne.gehe(buehne.zielX, "schnueffeln", 14)) return }
                 if (buehne.zustand === "schrubben") buehne.streiche()
                 if (buehne.zustand === "zurueck" && buehne.gehe(buehne.heimX(), "sitzen", 12)) { buehne.unterwegs = false; return }
@@ -255,13 +295,49 @@ PlasmoidItem {
                     source: buehne.bildreihe
                     smooth: true
                     mipmap: true
-                    width: 24 * katze.width
+                    width: 26 * katze.width
                     height: katze.height
                     x: buehne.zustand === "gucken" ? 0 : -buehne.bild * katze.width
                 }
             }
             Text { text: "\u2665"; color: "#f08c9b"; font.pixelSize: 12; opacity: root.cfg.herzen ? buehne.herz : 0; x: parent.width * 0.4; y: 0 }
         }
+
+        // Wollknaeuel und Begleitung liegen im Stammplatz ueber der Leiste und nehmen keine Klicks an
+        Item {
+            id: boden
+            parent: buehne.Window.window ? buehne.Window.window.contentItem : buehne
+            z: 9998
+            visible: buehne.visible
+            x: buehne.basisX
+            width: buehne.width
+            Repeater {
+                model: ({ kaetzchen: ["kaetzchen"], partner: ["katze"], familie: ["katze", "kaetzchen"] })[root.cfg.begleitung] || []
+                Begleiter {
+                    required property string modelData
+                    required property int index
+                    spielplatz: buehne
+                    haupt: katze
+                    klein: modelData === "kaetzchen"
+                    platz: index
+                    schlaf: root.cfg.schlaf / 100
+                    herzen: root.cfg.herzen
+                    reihe: Qt.resolvedUrl("../images/" + modelData + "-" + (klein ? root.cfg.kaetzchenfell : root.cfg.partnerfell) + ".png")
+                }
+            }
+            Image {
+                visible: root.cfg.wolle
+                source: Qt.resolvedUrl("../images/wolle.png")
+                smooth: true
+                mipmap: true
+                width: buehne.ballBreite
+                height: width
+                x: buehne.ballX
+                y: buehne.leisteOben + buehne.leisteHoehe - height
+                rotation: buehne.ballX / (Math.PI * buehne.ballBreite) * 360
+            }
+        }
+        signal gestreichelt()
 
         property real herz: 0
         SequentialAnimation on herz {
@@ -274,7 +350,12 @@ PlasmoidItem {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: {
+            onClicked: mouse => {
+                if (root.cfg.wolle && mouse.x > buehne.ballX - 3 && mouse.x < buehne.ballX + buehne.ballBreite + 3) {
+                    buehne.stosse(mouse.x < buehne.ballX + buehne.ballBreite / 2 ? 1 : -1)
+                    return
+                }
+                buehne.gestreichelt()
                 herzAnim.restart()
                 if (buehne.unterwegs) return // Ausflug nicht unterbrechen
                 buehne.wechsle(buehne.zustand === "schlafen" ? "strecken" : "sitzen", buehne.zustand === "schlafen" ? 4 : 10)

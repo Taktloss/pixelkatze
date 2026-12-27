@@ -9,6 +9,8 @@ Eine kleine Pixel-Katze, die in deiner KDE-Taskleiste wohnt. *(English below)*
 - guckt manchmal über die Kante der Taskleiste
 - freut sich, wenn du sie anklickst
 - vier Fellfarben: grau getigert, orange, schwarz und creme
+- auf Wunsch mit Kätzchen, Partnerkatze oder beidem
+- spielt mit einem Wollknäuel, das du auch selbst anstupsen kannst
 
 ## Installieren
 
@@ -18,7 +20,7 @@ Du brauchst KDE Plasma 6.
 2. Öffne ein Terminal im Download-Ordner und installiere sie:
 
    ```bash
-   kpackagetool6 -t Plasma/Applet -i pixelkatze-1.1.0.plasmoid
+   kpackagetool6 -t Plasma/Applet -i pixelkatze-1.2.0.plasmoid
    ```
 
 3. Klicke mit der rechten Maustaste auf die Taskleiste und öffne die Miniprogramm-Auswahl.
@@ -39,12 +41,16 @@ Rechtsklick auf die Katze, dann ihre Einstellungen öffnen:
 | Ausflüge zu den Icons | höher heißt öfter, 0 heißt nie |
 | Über die Leiste gucken | höher heißt öfter, 0 heißt nie |
 | Größe beim Gucken | wie groß sie über der Kante erscheint |
+| Begleitung | keine, Kätzchen, Partnerkatze oder beide |
+| Fell der Partnerkatze, Fell des Kätzchens | eigene Fellfarbe für jede Katze |
+| Wollknäuel | an oder aus |
+| Spielt damit | höher heißt öfter, 0 heißt nie |
 | Herzchen | an oder aus |
 
 ## Aktualisieren und entfernen
 
 ```bash
-kpackagetool6 -t Plasma/Applet -u pixelkatze-1.1.0.plasmoid
+kpackagetool6 -t Plasma/Applet -u pixelkatze-1.2.0.plasmoid
 ```
 
 Melde dich danach einmal ab und wieder an, damit Plasma die neue Version lädt.
@@ -64,10 +70,10 @@ kpackagetool6 -t Plasma/Applet -r io.github.taktloss.pixelkatze
 
 ## English
 
-A little pixel cat that lives in your KDE Plasma 6 panel. It sleeps a lot, grooms itself, visits your task icons and sometimes peeks over the panel edge.
+A little pixel cat that lives in your KDE Plasma 6 panel. It sleeps a lot, grooms itself, visits your task icons and sometimes peeks over the panel edge. You can add a kitten, a partner cat or both, and there is a ball of wool to play with.
 
 1. Download the latest `.plasmoid` file from [Releases](https://github.com/Taktloss/pixelkatze/releases/latest).
-2. Run `kpackagetool6 -t Plasma/Applet -i pixelkatze-1.1.0.plasmoid`.
+2. Run `kpackagetool6 -t Plasma/Applet -i pixelkatze-1.2.0.plasmoid`.
 3. Right-click the panel, open the widget list, search for "Pixel Cat" and drag it into the panel.
 
 Right-click the cat to change its fur, size, speed and habits. The settings page is in German for now.

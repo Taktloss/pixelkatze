@@ -5,7 +5,7 @@ from PIL import Image
 BASIS=Path(__file__).resolve().parent.parent
 BILDER=BASIS/'package/contents/images'
 W,H=28,20
-C={'g':(150,158,176),'d':(104,111,130),'w':(245,243,238),'p':(240,140,155),'e':(120,220,130),'k':(38,36,50),'c':(40,180,175),'z':(190,210,255),'y':(250,205,80)}
+C={'g':(150,158,176),'d':(104,111,130),'w':(245,243,238),'p':(240,140,155),'e':(120,220,130),'k':(38,36,50),'c':(40,180,175),'z':(190,210,255),'y':(250,205,80),'r':(222,84,96),'R':(160,46,66),'h':(246,140,146)}
 OUT=C['k']
 class F:
     def __init__(s): s.a={}; s.o={}
@@ -103,9 +103,41 @@ def bild(kopfy=None,blick=0,zu=False,li=16,re=16,brust=False):
     if li is not None: pfote(f,2,li)
     if re is not None: pfote(f,22,re)
     return f.bild()
+def tatzen(i):
+    f=sitzen(0); y=(10,15)[i]; f.r('g',17,12,19,13); f.r('g',19,min(y,12),20,max(y,13)); f.r('w',20,y,22,y+1); return f
+# Kaetzchen: kleiner Koerper, grosser Kopf, gleiche Bildnummern wie die grosse Katze
+def kkopf(f,x,y,zu=False):
+    f.r('g',x,y,x+6,y+4,True); f.px('g',(x,y-1),(x+1,y-1),(x,y-2),(x+5,y-1),(x+6,y-1),(x+6,y-2)); f.px('p',(x+1,y-1),(x+5,y-1)); f.px('d',(x+3,y))
+    f.r('w',x+3,y+3,x+6,y+3); f.px('w',(x+4,y+4),(x+5,y+4)); f.px('p',(x+5,y+3))
+    if zu: f.px('k',(x+1,y+2),(x+2,y+2),(x+5,y+2),(x+6,y+2))
+    else: f.px('k',(x+2,y+2),(x+5,y+2)); f.px('e',(x+2,y+1),(x+5,y+1))
+def klaufen(i):
+    f=F(); b=i%2; f.px('g',(7,11),(6,10),(6,9)); f.px('d',(6,8))
+    for n,(x,o) in enumerate([((8,-1),(10,1),(13,-1),(15,1)),((8,0),(10,0),(13,0),(15,0)),((8,1),(10,-1),(13,1),(15,-1)),((8,0),(10,0),(13,0),(15,0))][i]):
+        f.px('d' if n in(1,2) else 'g',(x,15),(x+o,16)); f.px('w',(x+o,17))
+    f.r('g',7,11+b,15,14,True); f.px('d',(9,11+b),(9,12+b),(11,11+b),(11,12+b)); kkopf(f,13,7+b); return f
+def ksitzen(i,zu=False):
+    f=F(); f.r('g',9,11,14,17,True); f.px('g',(8,17),(7,17),(6,17 if i else 16)); f.px('d',(9,13),(10,13)); f.r('w',13,12,14,14); f.r('w',13,17,15,17); kkopf(f,11,6,zu); return f
+def kputzen(i):
+    f=ksitzen(0,True); f.px('g',(16,13),(16,14)); f.r('w',17,11-i,18,12-i); return f
+def kschlafen(i):
+    f=F(); f.r('g',7,13+i,16,17,True); f.px('d',(9,13+i),(9,14+i),(11,13+i),(11,14+i)); kkopf(f,12,13,True); f.r('g',6,17,11,17)
+    zx,zy=((21,7),(22,3))[i]; f.frei('z',*[(zx+a,zy) for a in range(4)],(zx+2,zy+1),(zx+1,zy+2),*[(zx+a,zy+3) for a in range(4)]); return f
+def ktatzen(i):
+    f=ksitzen(1); y=(10,15)[i]; f.px('g',(15,13),(16,13),(17,(11,14)[i]),(17,13)); f.r('w',17,y,19,y+1); return f
+def kaetzchen():
+    s=[ksitzen(0),ksitzen(1),ksitzen(0,True)]
+    fr=[klaufen(i) for i in range(4)]+s+[kputzen(0),kputzen(1),kputzen(0)]+[kschlafen(0),kschlafen(1),s[2],s[0]]+[s[0]]*10+[ktatzen(0),ktatzen(1)]
+    return [f.bild() for f in fr]
+def wolle():
+    f=F()
+    for y in range(9):
+        for x in range(9):
+            if (x-4)**2+(y-4)**2<=20: f.px('r',(x+1,y+1))
+    f.px('R',(3,2),(4,3),(5,4),(6,5),(7,6),(2,4),(3,5),(4,6),(5,7),(6,2),(7,3)); f.px('h',(5,2),(3,3),(6,4),(4,5)); im=f.bild().crop((0,0,11,11)); return im
 def alle_bilder():
     fr=[laufen(i) for i in range(4)]+[sitzen(i) for i in range(3)]+[lecken(i) for i in range(3)]+[schlafen(i) for i in range(2)]+[strecken(i) for i in range(2)]
-    fr+=[steh(hoch,18,8,False),steh(hoch2,18,9,False),steh(hoch,18,5,True),steh(hoch2,19,6,True),steh(hoch,17,6,True,0,1),steh(hoch2,16,5,True,0,1)]+[streichen(i) for i in range(4)]
+    fr+=[steh(hoch,18,8,False),steh(hoch2,18,9,False),steh(hoch,18,5,True),steh(hoch2,19,6,True),steh(hoch,17,6,True,0,1),steh(hoch2,16,5,True,0,1)]+[streichen(i) for i in range(4)]+[tatzen(0),tatzen(1)]
     B=[bild(re=None),bild(),bild(17),bild(12),bild(10,1),bild(10,-1),bild(10,0,True),bild(9,1,re=10),bild(5,0,li=14,re=14,brust=True),bild(6,-1,li=9,re=15,brust=True)]
     return [f.bild() for f in fr],B
 
@@ -118,9 +150,14 @@ for name,(hell,streif,rand) in reversed(FELL.items()):
     C['g'],C['d'],OUT=hell,streif,rand
     K,B=alle_bilder()
     streifen(K,1,19,f'katze-{name}.png'); streifen(B,0,20,f'gucken-{name}.png')
+    KL=kaetzchen(); streifen(KL,1,19,f'kaetzchen-{name}.png')
+W0=wolle(); W0.resize((88,88),0).save(BILDER/'wolle.png')
 
 # Vorschau: laufen, sitzen, lecken, schnueffeln, streichen, schlafen, gucken
 def szene(b): z=Image.new('RGBA',(W+8,H+4),(45,50,60,255)); z.paste(b,(4,2),b); return z.resize((z.width*6,z.height*6),0).convert('P',palette=Image.ADAPTIVE)
 folge=[0,1,2,3]*3+[4,5,6,4]+[7,8,9,8]*2+[0,1,2,3]*2+[14,15]*3+[20,21,22,23]*3+[10,11]*4+[12,13,13]
 v=[szene(K[i]) for i in folge]+[szene(B[i]) for i in (0,1,2,3,4,4,5,5,6,7,4,7,8,9,8,3,2,1,0)]
+def familie(a,b,wx):
+    s=Image.new('RGBA',(W+8,H+4),(45,50,60,255)); s.paste(a,(-4,2),a); s.paste(b,(12,2),b); s.paste(W0,(wx,11),W0); return s.resize((s.width*6,s.height*6),0).convert('P',palette=Image.ADAPTIVE)
+v+=[familie(K[a],KL[b],x) for a,b,x in ((4,4,26),(4,24,26),(4,25,27),(5,24,26),(5,25,27),(6,4,26),(4,5,26),(4,6,26))]
 v[0].save(BASIS/'docs/vorschau.gif',save_all=True,append_images=v[1:],duration=200,loop=0)
