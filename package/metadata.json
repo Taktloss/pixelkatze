@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Taktloss"
+            }
+        ],
+        "Category": "Fun and Games",
+        "Description": "A little pixel cat that lives in your panel",
+        "Description[de]": "Eine kleine Pixel-Katze, die in deiner Taskleiste wohnt",
+        "Icon": "face-smile",
+        "Id": "io.github.taktloss.pixelkatze",
+        "License": "MIT",
+        "Name": "Pixel Cat",
+        "Name[de]": "Pixel-Katze",
+        "Version": "1.0.0",
+        "Website": "https://github.com/Taktloss/pixelkatze"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
