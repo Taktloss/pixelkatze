@@ -1,27 +1,29 @@
 import QtQuick
 
-// Zweite Katze oder Kaetzchen: bleibt in der Naehe der Hauptkatze, schlaeft neben ihr und spielt
+// Zweite Katze, Kaetzchen oder Hund: bleibt in der Naehe der Hauptkatze, schlaeft neben ihr und spielt
 Item {
     id: k
     required property var spielplatz
     required property var haupt
     property bool klein: false
+    property string hund: ""
+    readonly property int rahmen: hund === "dackel" ? 36 : hund ? 30 : 28 // Bildbreite im Streifen
     property int platz: 0
     property real schlaf: 0.5
     property bool herzen: true
     property url reihe
-    readonly property real nase: klein ? 0.66 : 0.78
+    readonly property real nase: klein ? 0.66 : hund ? 0.74 : 0.78
 
     property string zustand: "sitzen"
     property int schritt: 0
     property int rest: 20
     property int richtung: -1
     property int stupser: 0
-    property real ort: spielplatz.width * (platz ? 0.6 : 0.35)
+    property real ort: spielplatz.width * [0.35, 0.6, 0.8][platz]
     readonly property var folge: spielplatz.ablauf[zustand === "nach" ? "laufen" : zustand]
     readonly property int bild: folge.bilder[schritt % folge.bilder.length] + (zustand === "schlafen" && richtung < 0 ? 16 : 0)
 
-    width: haupt.width
+    width: Math.round(haupt.width * rahmen / 28)
     height: haupt.height
     x: Math.round(Math.max(0, Math.min(ort, spielplatz.width - width)))
     y: spielplatz.leisteOben + spielplatz.leisteHoehe - height
@@ -30,9 +32,11 @@ Item {
     function wechsle(neu, dauer) { zustand = neu; schritt = 0; rest = dauer }
     // Platz neben der Hauptkatze, am Rand auf die andere Seite
     function wunsch() {
-        const max = Math.max(0, spielplatz.width - width), weit = width * (klein ? 0.6 : 0.85)
-        const z = haupt.x + (platz ? -weit : weit)
-        return Math.max(0, Math.min(max, z < 0 || z > max ? haupt.x + (platz ? weit : -weit) : z))
+        const max = Math.max(0, spielplatz.width - width), weit = haupt.width * (klein ? 0.6 : 0.85)
+        // Abstaende nach rechts, links und fuer den Dritten weiter aussen
+        const rechts = haupt.x + weit * (platz === 2 ? 2 : 1), links = haupt.x + haupt.width - width - weit * (platz === 2 ? 2 : 1)
+        const z = platz === 1 ? links : rechts
+        return Math.max(0, Math.min(max, z < 0 || z > max ? (platz === 1 ? rechts : links) : z))
     }
     // true, wenn angekommen
     function gehe(ziel, schrittweite) {
@@ -47,7 +51,7 @@ Item {
         if (zustand === "tatzen" && --stupser > 0) return wechsle("jagen", 90)
         if (zustand === "schlafen") return wechsle("strecken", 4)
         if (zustand === "sitzen" || zustand === "lecken") {
-            if (!b.unterwegs && b.zustand !== "jagen" && b.zustand !== "laufen" && Math.abs(wunsch() - ort) > width * 0.25) return wechsle("nach", 200)
+            if (!b.unterwegs && b.zustand !== "jagen" && b.zustand !== "laufen" && !b.klettert && Math.abs(wunsch() - ort) > width * 0.25) return wechsle("nach", 200)
             if (b.willSpielen()) { stupser = b.zufall(2, klein ? 5 : 3); return wechsle("jagen", 90) }
             if (w < (b.zustand === "schlafen" ? Math.max(schlaf, 0.7) * (schlaf > 0 ? 1 : 0) : schlaf)) return wechsle("schlafen", b.zufall(130, 400))
             if (zustand === "sitzen") return wechsle("lecken", b.zufall(14, 28))

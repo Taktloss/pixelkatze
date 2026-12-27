@@ -33,10 +33,25 @@ PlasmoidItem {
             kuscheln:    { bilder: [16, 17, 17, 16], takt: 320 },
             schrubben:   { bilder: [20, 21, 22, 23], takt: 210 },
             jagen:    { bilder: [0, 1, 2, 3], takt: 100 },
-            tatzen:   { bilder: [24, 25, 24], takt: 150 },
-            // eigene Bilder aus gucken.png: Pfoten, Kopf, umschauen, greifen, hochziehen
-            gucken:   { bilder: [0, 1, 1, 2, 3, 4, 4, 4, 5, 5, 5, 6, 4, 7, 4, 7, 8, 9, 8, 9, 8, 8, 6, 5, 4, 3, 2, 1, 0], takt: 230 }
+            tatzen:   { bilder: [24, 25, 24], takt: 150 }
         })
+        // Einmal ueber die Leiste und zurueck, alles aus einem Bildstreifen (klettern-*.png), der immer
+        // auf seiner Unterkante steht: [Bild, Hoehe (0 = Boden, 1 = Oberkante der Leiste), Dauer in ms]
+        readonly property var kletterplan: [
+            [0, 0, 500], [1, 0, 350], [0, 0, 350], [2, 0, 260],
+            [3, 0, 200], [4, 0.2, 150], [3, 0.4, 150], [4, 0.6, 150], [3, 0.8, 150], [2, 1, 220],
+            [0, 1, 700], [1, 1, 350], [0, 1, 700], [1, 1, 350], [2, 1, 220],
+            [5, 1, 220], [6, 1, 220], [5, 1, 200], [7, 1, 130], [8, 1, 130], [9, 1, 130], [10, 1, 260],
+            [11, 1, 0],
+            [12, 1, 500], [13, 1, 500], [14, 1, 260], [15, 1, 700], [16, 1, 600], [17, 1, 700], [16, 1, 250], [18, 1, 700],
+            [16, 1, 500], [19, 1, 180], [16, 1, 400], [20, 1, 230], [16, 1, 230], [20, 1, 230], [16, 1, 600],
+            [21, 1, 160], [22, 1, 160], [23, 1, 800], [24, 1, 180], [23, 1, 700], [25, 1, 260],
+            [26, 0.8, 160], [27, 0.6, 160], [26, 0.4, 160], [27, 0.2, 160], [26, 0.05, 140], [25, 0, 220], [23, 0, 500], [24, 0, 180], [23, 0, 350]
+        ]
+        readonly property int versteckt: 22
+        property int versteckzeit: 4000
+        readonly property bool klettert: zustand === "klettern"
+        readonly property var kletterbild: kletterplan[klettert ? Math.min(schritt, kletterplan.length - 1) : versteckt]
         property string zustand: "sitzen"
         property int schritt: 0
         property int rest: 12
@@ -111,6 +126,17 @@ PlasmoidItem {
             const ziel = dir > 0 ? ballX - breite * nase : ballX + ballBreite - breite * (1 - nase)
             return { dir: dir, x: Math.max(0, Math.min(width - breite, ziel)) }
         }
+        // Zufaellige Stelle, moeglichst weit weg von den anderen Tieren
+        function freierPlatz() {
+            const max = Math.max(0, width - katze.width)
+            const andere = Array.from(boden.children).filter(t => t.haupt).map(t => t.x + t.width / 2)
+            let beste = 0, luft = -1
+            for (let i = 0; i < 12; i++) {
+                const x = zufall(0, max), l = Math.min(katze.width, ...andere.map(a => Math.abs(a - x - katze.width / 2)))
+                if (l > luft) { luft = l; beste = x }
+            }
+            return beste
+        }
         function willSpielen() { return root.cfg.wolle && Math.random() < root.cfg.spielen / 100 }
         Timer {
             interval: 33
@@ -134,7 +160,7 @@ PlasmoidItem {
         readonly property real faktor: Math.max(1, leisteHoehe * root.cfg.groesse / 100 / 18)
         readonly property real tempo: root.cfg.tempo / 100
         readonly property string bildreihe: Qt.resolvedUrl("../images/katze-" + root.cfg.fell + ".png")
-        readonly property string guckreihe: Qt.resolvedUrl("../images/gucken-" + root.cfg.fell + ".png")
+        readonly property string kletterreihe: Qt.resolvedUrl("../images/klettern-" + root.cfg.fell + ".png")
         function misseLeiste() {
             const oben = Window.window ? Window.window.contentItem : null
             if (!oben) return
@@ -153,7 +179,7 @@ PlasmoidItem {
             leisteHoehe = buehne.height + randOben + randUnten
         }
         // Nach links schlafend: Bilder 26 und 27 mit seitenverkehrtem Z, das Spiegeln dreht es wieder richtig
-        readonly property int bild: ablauf[zustand].bilder[schritt % ablauf[zustand].bilder.length] + (zustand === "schlafen" && richtung < 0 ? 16 : 0)
+        readonly property int bild: klettert ? 0 : ablauf[zustand].bilder[schritt % ablauf[zustand].bilder.length] + (zustand === "schlafen" && richtung < 0 ? 16 : 0)
 
         function wechsle(neu, dauer) { zustand = neu; schritt = 0; rest = dauer }
         function zufall(a, b) { return a + Math.floor(Math.random() * (b - a + 1)) }
@@ -168,15 +194,16 @@ PlasmoidItem {
                 else wechsle("zurueck", 9999)
                 return
             }
-            if (zustand !== "gucken" && zustand !== "schlafen" && root.cfg.ausfluege > 0 && (ersteRunde || w < root.cfg.ausfluege / 100) && starteAusflug()) { ersteRunde = false; return }
-            if (zustand !== "gucken" && zustand !== "schlafen" && w > 1 - root.cfg.gucken / 100) {
-                wechsle("gucken", ablauf.gucken.bilder.length)
+            if (zustand !== "klettern" && zustand !== "schlafen" && root.cfg.ausfluege > 0 && (ersteRunde || w < root.cfg.ausfluege / 100) && starteAusflug()) { ersteRunde = false; return }
+            if (zustand !== "klettern" && zustand !== "schlafen" && w > 1 - root.cfg.gucken / 100) {
+                versteckzeit = zufall(3000, 15000)
+                wechsle("klettern", kletterplan.length)
                 return
             }
             if ((zustand === "sitzen" || zustand === "lecken") && willSpielen()) { stupser = zufall(2, 4); wechsle("jagen", 90); return }
             const schlaf = root.cfg.schlaf / 100, z = Math.random()
             if (zustand === "schlafen") wechsle("strecken", 4)
-            else if (zustand === "laufen" || zustand === "gucken") wechsle("sitzen", zufall(20, 60))
+            else if (zustand === "laufen" || zustand === "klettern") wechsle("sitzen", zufall(20, 60))
             else if (zustand === "strecken") { if (z < 0.5) losLaufen(); else wechsle("sitzen", zufall(20, 60)) }
             else if (z < schlaf) wechsle("schlafen", zufall(150, 450))
             else if (z < schlaf + (1 - schlaf) * 0.8) {
@@ -191,7 +218,7 @@ PlasmoidItem {
         }
 
         Timer {
-            interval: buehne.ablauf[buehne.zustand].takt / buehne.tempo
+            interval: (buehne.klettert ? buehne.kletterbild[2] || buehne.versteckzeit : buehne.ablauf[buehne.zustand].takt) / buehne.tempo
             running: buehne.visible
             repeat: true
             onTriggered: {
@@ -199,6 +226,9 @@ PlasmoidItem {
                 // Liegt die Leiste fest an, ist ueber ihr kein Platz fuer "guckRest": Fenster selbst herunterziehen
                 if (guckFenster.visible && guckFenster.unten < 0) guckFenster.y += buehne.leisteOben - guckFenster.unten
                 buehne.schritt++
+                // Hinter der Leiste laeuft sie ein Stueck und kommt woanders wieder hervor
+                if (buehne.klettert && buehne.schritt === buehne.versteckt)
+                    buehne.katzeX = buehne.freierPlatz()
                 if (buehne.zustand === "laufen") {
                     const max = Math.max(0, buehne.width - katze.width)
                     let x = buehne.katzeX + buehne.richtung * 2 * buehne.faktor
@@ -230,51 +260,37 @@ PlasmoidItem {
             y: buehne.height - height
         }
 
-        // Schaut hinter der Leiste hervor. Das Fenster endet am Leistenfenster, bei schwebender
-        // Leiste also ueber einer Luecke. Den Rest bis zur Kante zeichnet "guckRest" weiter.
+        // Klettert ueber die Leiste. Was ueber das Leistenfenster hinausragt, zeichnet "guckFenster", den Rest
+        // "guckRest" im Leistenfenster. Beide zeigen dasselbe Bild an derselben Stelle, daher sieht man keine Naht.
         PlasmaCore.Dialog {
             id: guckFenster
-            visualParent: katze
+            visualParent: buehne
             location: PlasmaCore.Types.BottomEdge
             type: PlasmaCore.Dialog.Tooltip
             flags: Qt.WindowDoesNotAcceptFocus | Qt.WindowTransparentForInput
             backgroundHints: PlasmaCore.Dialog.NoBackground
-            visible: buehne.visible && buehne.zustand === "gucken"
+            visible: buehne.visible && buehne.klettert
             readonly property real unten: buehne.Window.window ? y + height - buehne.Window.window.y : 0
-            mainItem: Item {
-                width: 28 * root.cfg.guckgroesse
-                height: 20 * root.cfg.guckgroesse
-                clip: true
-                Image {
-                    source: buehne.guckreihe
-                    smooth: true
-                    mipmap: true
-                    width: 10 * parent.width
-                    height: parent.height
-                    x: buehne.zustand === "gucken" ? -buehne.bild * parent.width : 0
-                    y: buehne.leisteOben - guckFenster.unten
-                }
+            mainItem: Kletterkatze {
+                spielplatz: buehne
+                haupt: katze
+                width: buehne.width
+                height: Math.ceil(27 * buehne.faktor)
+                versatzX: buehne.Window.window ? guckFenster.x - buehne.Window.window.x : 0
+                versatzY: guckFenster.unten - height
             }
         }
-        Item {
+        Kletterkatze {
             id: guckRest
+            spielplatz: buehne
+            haupt: katze
             parent: buehne.Window.window ? buehne.Window.window.contentItem : buehne
             z: 9999
-            visible: guckFenster.visible && height > 0
-            clip: true
-            x: buehne.Window.window ? guckFenster.x - buehne.Window.window.x : 0
-            y: guckFenster.unten
-            width: 28 * root.cfg.guckgroesse
-            height: Math.max(0, buehne.leisteOben - guckFenster.unten)
-            Image {
-                source: buehne.guckreihe
-                smooth: true
-                mipmap: true
-                width: 10 * parent.width
-                height: 20 * root.cfg.guckgroesse
-                x: buehne.zustand === "gucken" ? -buehne.bild * parent.width : 0
-                y: parent.height - height
-            }
+            visible: guckFenster.visible
+            versatzY: Math.max(0, guckFenster.unten)
+            y: versatzY
+            width: parent.width
+            height: Math.max(0, parent.height - y)
         }
 
         // Die sichtbare Katze: liegt ueber der ganzen Leiste, nimmt aber keine Klicks an
@@ -282,12 +298,12 @@ PlasmoidItem {
             id: ausfluegler
             parent: buehne.Window.window ? buehne.Window.window.contentItem : buehne
             z: 9999
-            visible: buehne.visible && buehne.zustand !== "gucken"
+            visible: buehne.visible && !buehne.klettert
             width: katze.width
             height: katze.height
             x: (buehne.unterwegs ? buehne.tourX : buehne.daheim)
             y: buehne.leisteOben + buehne.leisteHoehe - height
-            Behavior on x { enabled: buehne.zustand !== "gucken"; NumberAnimation { duration: (buehne.zustand === "schrubben" ? 210 : 90) / buehne.tempo } }
+            Behavior on x { enabled: !buehne.klettert; NumberAnimation { duration: (buehne.zustand === "schrubben" ? 210 : 90) / buehne.tempo } }
             Item {
                 anchors.fill: parent
                 clip: true
@@ -298,7 +314,7 @@ PlasmoidItem {
                     mipmap: true
                     width: 28 * katze.width
                     height: katze.height
-                    x: buehne.zustand === "gucken" ? 0 : -buehne.bild * katze.width
+                    x: -buehne.bild * katze.width
                 }
             }
             Text { text: "\u2665"; color: "#f08c9b"; font.pixelSize: 12; opacity: root.cfg.herzen ? buehne.herz : 0; x: parent.width * 0.4; y: 0 }
@@ -313,7 +329,7 @@ PlasmoidItem {
             x: buehne.basisX
             width: buehne.width
             Repeater {
-                model: ({ kaetzchen: ["kaetzchen"], partner: ["katze"], familie: ["katze", "kaetzchen"] })[root.cfg.begleitung] || []
+                model: ({ kaetzchen: ["kaetzchen"], partner: ["katze"], familie: ["katze", "kaetzchen"] }[root.cfg.begleitung] || []).concat(root.cfg.hund === "keiner" ? [] : ["hund"])
                 Begleiter {
                     required property string modelData
                     required property int index
@@ -321,9 +337,10 @@ PlasmoidItem {
                     haupt: katze
                     klein: modelData === "kaetzchen"
                     platz: index
+                    hund: modelData === "hund" ? root.cfg.hund : ""
                     schlaf: root.cfg.schlaf / 100
                     herzen: root.cfg.herzen
-                    reihe: Qt.resolvedUrl("../images/" + modelData + "-" + (klein ? root.cfg.kaetzchenfell : root.cfg.partnerfell) + ".png")
+                    reihe: Qt.resolvedUrl("../images/" + modelData + "-" + (hund ? hund : klein ? root.cfg.kaetzchenfell : root.cfg.partnerfell) + ".png")
                 }
             }
             Image {
@@ -358,7 +375,7 @@ PlasmoidItem {
                 }
                 buehne.gestreichelt()
                 herzAnim.restart()
-                if (buehne.unterwegs) return // Ausflug nicht unterbrechen
+                if (buehne.unterwegs || buehne.klettert) return // Ausflug und Klettern nicht unterbrechen
                 buehne.wechsle(buehne.zustand === "schlafen" ? "strecken" : "sitzen", buehne.zustand === "schlafen" ? 4 : 10)
             }
         }

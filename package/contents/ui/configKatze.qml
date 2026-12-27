@@ -9,6 +9,7 @@ KCM.SimpleKCM {
     property string cfg_begleitung
     property string cfg_partnerfell
     property string cfg_kaetzchenfell
+    property string cfg_hund
     property alias cfg_wolle: wolle.checked
     property alias cfg_spielen: spielen.value
     readonly property var felle: [
@@ -23,7 +24,6 @@ KCM.SimpleKCM {
     property alias cfg_schlaf: schlaf.value
     property alias cfg_ausfluege: ausfluege.value
     property alias cfg_gucken: gucken.value
-    property alias cfg_guckgroesse: guckgroesse.value
     property alias cfg_herzen: herzen.checked
 
     Kirigami.FormLayout {
@@ -42,8 +42,7 @@ KCM.SimpleKCM {
         Item { Kirigami.FormData.isSection: true }
         QQC2.SpinBox { id: schlaf; Kirigami.FormData.label: "Schläft gern (0 = nie):"; from: 0; to: 90; stepSize: 5 }
         QQC2.SpinBox { id: ausfluege; Kirigami.FormData.label: "Ausflüge zu den Icons (0 = nie):"; from: 0; to: 50; stepSize: 1 }
-        QQC2.SpinBox { id: gucken; Kirigami.FormData.label: "Über die Leiste gucken (0 = nie):"; from: 0; to: 50; stepSize: 1 }
-        QQC2.SpinBox { id: guckgroesse; Kirigami.FormData.label: "Größe beim Gucken:"; from: 2; to: 7 }
+        QQC2.SpinBox { id: gucken; Kirigami.FormData.label: "Über die Leiste klettern (0 = nie):"; from: 0; to: 50; stepSize: 1 }
         Item { Kirigami.FormData.isSection: true }
         QQC2.ComboBox {
             Kirigami.FormData.label: "Begleitung:"
@@ -75,6 +74,19 @@ KCM.SimpleKCM {
             currentIndex: Math.max(0, model.findIndex(m => m.wert === cfg_kaetzchenfell))
             onActivated: cfg_kaetzchenfell = currentValue
             enabled: cfg_begleitung === "kaetzchen" || cfg_begleitung === "familie"
+        }
+        QQC2.ComboBox {
+            Kirigami.FormData.label: "Hund:"
+            implicitContentWidthPolicy: QQC2.ComboBox.WidestText
+            textRole: "text"
+            valueRole: "wert"
+            model: [
+                { text: "Keiner", wert: "keiner" },
+                { text: "Golden-Retriever-Welpe", wert: "welpe" },
+                { text: "Dackel", wert: "dackel" }
+            ]
+            currentIndex: Math.max(0, model.findIndex(m => m.wert === cfg_hund))
+            onActivated: cfg_hund = currentValue
         }
         QQC2.CheckBox { id: wolle; Kirigami.FormData.label: "Wollknäuel:"; text: "anzeigen" }
         QQC2.SpinBox { id: spielen; enabled: wolle.checked; Kirigami.FormData.label: "Spielt damit (0 = nie):"; from: 0; to: 50; stepSize: 1 }

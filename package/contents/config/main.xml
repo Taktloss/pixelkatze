@@ -10,10 +10,10 @@
     <entry name="schlaf" type="Int"><default>50</default><min>0</min><max>90</max></entry>
     <entry name="ausfluege" type="Int"><default>5</default><min>0</min><max>50</max></entry>
     <entry name="gucken" type="Int"><default>8</default><min>0</min><max>50</max></entry>
-    <entry name="guckgroesse" type="Int"><default>4</default><min>2</min><max>7</max></entry>
     <entry name="begleitung" type="String"><default>keine</default></entry>
     <entry name="partnerfell" type="String"><default>orange</default></entry>
     <entry name="kaetzchenfell" type="String"><default>creme</default></entry>
+    <entry name="hund" type="String"><default>keiner</default></entry>
     <entry name="wolle" type="Bool"><default>true</default></entry>
     <entry name="spielen" type="Int"><default>8</default><min>0</min><max>50</max></entry>
     <entry name="herzen" type="Bool"><default>true</default></entry>
